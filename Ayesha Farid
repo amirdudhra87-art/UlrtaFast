@@ -1,0 +1,406 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Users, 
+  MessageSquare, 
+  Notebook, 
+  LogOut, 
+  Send, 
+  Plus, 
+  ShieldCheck, 
+  UserCircle,
+  Clock,
+  ChevronRight,
+  Bell,
+  CheckCircle2,
+  Trash2
+} from 'lucide-react';
+
+// --- THEME & CONFIG ---
+const THEME = {
+  primary: '#4a3728', // Deep Brown
+  secondary: '#8d775f', // Muted Brown
+  bg: '#fdfaf6', // Cream White
+  white: '#ffffff',
+  accent: '#c5a880'
+};
+
+const ACCOUNTS = {
+  'Admin': { password: '1234admin', role: 'admin' },
+  'Employee': { password: 'emp1234', role: 'employee' },
+  'Customer': { password: 'Cs1234', role: 'customer' }
+};
+
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [view, setView] = useState('login');
+  
+  // State for Admin Messages
+  const [announcements, setAnnouncements] = useState([
+    { id: 1, text: "Quarterly review starts Monday. Please have your logs ready.", sender: "Admin", time: "09:00 AM" },
+    { id: 2, text: "System migration to UltraFast v2.0 is complete.", sender: "Admin", time: "08:15 AM" }
+  ]);
+
+  // State for Employee Notes
+  const [notes, setNotes] = useState(() => {
+    const saved = localStorage.getItem('ultra_notes_v2');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  // Persist notes
+  useEffect(() => {
+    localStorage.setItem('ultra_notes_v2', JSON.stringify(notes));
+  }, [notes]);
+
+  // --- ACTIONS ---
+  const handleLogin = (username, password) => {
+    const account = ACCOUNTS[username];
+    if (account && account.password === password) {
+      setUser({ name: username, role: account.role });
+      setView('dashboard');
+    } else {
+      alert("Access Denied: Invalid Username or Password.");
+    }
+  };
+
+  const logout = () => {
+    setUser(null);
+    setView('login');
+  };
+
+  const sendBroadcast = (text) => {
+    const msg = {
+      id: Date.now(),
+      text,
+      sender: user.name,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    setAnnouncements([msg, ...announcements]);
+  };
+
+  const addDailyNote = (content) => {
+    const note = {
+      id: Date.now(),
+      date: new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }),
+      content
+    };
+    setNotes([note, ...notes]);
+  };
+
+  const deleteNote = (id) => {
+    setNotes(notes.filter(n => n.id !== id));
+  };
+
+  // --- VIEWS ---
+
+  if (view === 'login') return <LoginScreen onLogin={handleLogin} />;
+
+  return (
+    <div className="min-h-screen bg-[#fdfaf6] flex flex-col md:flex-row text-[#2c1e14] font-sans selection:bg-[#c5a880]/30">
+      
+      {/* SIDEBAR NAVIGATION */}
+      <aside className="w-full md:w-72 bg-[#4a3728] text-white p-8 flex flex-col shadow-2xl">
+        <div className="mb-12 group cursor-pointer">
+          <h1 className="text-3xl font-black tracking-tighter italic transition-transform group-hover:scale-105">
+            ULTRA<span className="text-[#c5a880]">FAST</span>
+          </h1>
+          <div className="h-1.5 w-10 bg-[#c5a880] mt-1 rounded-full"></div>
+        </div>
+
+        <nav className="flex-1 space-y-3">
+          <SidebarItem active icon={<MessageSquare size={20}/>} label="Dashboard" />
+          {user.role === 'employee' && (
+            <SidebarItem icon={<Notebook size={20}/>} label="Daily Progress" />
+          )}
+          {user.role === 'admin' && (
+            <SidebarItem icon={<ShieldCheck size={20}/>} label="User Management" />
+          )}
+          <SidebarItem icon={<UserCircle size={20}/>} label="Settings" />
+        </nav>
+
+        <div className="mt-auto border-t border-white/10 pt-8">
+          <div className="flex items-center gap-4 mb-6 p-2 rounded-2xl bg-white/5">
+            <div className="w-10 h-10 rounded-xl bg-[#8d775f] flex items-center justify-center font-black text-lg border border-white/20">
+              {user.name[0]}
+            </div>
+            <div className="overflow-hidden">
+              <p className="font-bold text-sm truncate">{user.name}</p>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[#c5a880] font-black">{user.role}</p>
+            </div>
+          </div>
+          <button 
+            onClick={logout}
+            className="flex items-center gap-3 text-sm text-white/50 hover:text-white transition-all w-full group"
+          >
+            <LogOut size={18} className="group-hover:-translate-x-1 transition-transform" /> Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* MAIN CONTENT AREA */}
+      <main className="flex-1 p-6 md:p-12 overflow-y-auto max-h-screen">
+        <header className="flex justify-between items-center mb-12">
+          <div>
+            <h2 className="text-4xl font-black text-[#4a3728] tracking-tight">Main Hub</h2>
+            <p className="text-gray-500 font-medium mt-1 uppercase text-xs tracking-widest">Enterprise Communication Node</p>
+          </div>
+          <div className="flex gap-4">
+             <div className="hidden md:flex flex-col items-end justify-center mr-4">
+                <span className="text-xs font-bold text-[#8d775f]">{new Date().toDateString()}</span>
+                <span className="text-[10px] text-gray-400 font-mono uppercase">System: Online</span>
+             </div>
+             <button className="relative p-4 rounded-2xl bg-white border border-[#e5e1da] text-[#4a3728] hover:shadow-xl hover:-translate-y-1 transition-all">
+                <Bell size={20} />
+                <span className="absolute top-3.5 right-3.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
+             </button>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-10">
+          
+          {/* CENTRAL FEED: ANNOUNCEMENTS */}
+          <section className="xl:col-span-7 space-y-8">
+            <div className="bg-white rounded-[2.5rem] shadow-sm border border-[#e5e1da] overflow-hidden">
+              <div className="px-8 py-6 bg-[#f8f5f1] border-b border-[#e5e1da] flex justify-between items-center">
+                <h3 className="font-black text-xl flex items-center gap-3 text-[#4a3728]">
+                  <MessageSquare className="text-[#8d775f]" size={22} /> Information Blast
+                </h3>
+              </div>
+
+              {user.role === 'admin' && (
+                <div className="p-8 bg-[#fdfaf6] border-b border-[#e5e1da]">
+                  <label className="text-[10px] font-black text-[#8d775f] uppercase tracking-widest mb-3 block">Create New Broadcast</label>
+                  <BroadcastInput onSend={sendBroadcast} />
+                </div>
+              )}
+
+              <div className="divide-y divide-[#e5e1da] max-h-[600px] overflow-y-auto">
+                {announcements.length === 0 ? (
+                  <div className="p-20 text-center opacity-30 italic">No messages in feed.</div>
+                ) : (
+                  announcements.map(msg => (
+                    <div key={msg.id} className="p-8 hover:bg-[#fdfaf6] transition-colors group">
+                      <div className="flex justify-between items-start mb-3">
+                        <div className="flex items-center gap-2">
+                          <div className="w-6 h-6 rounded bg-[#4a3728] text-white flex items-center justify-center text-[10px] font-bold">A</div>
+                          <span className="text-xs font-black text-[#4a3728] uppercase tracking-tighter">{msg.sender}</span>
+                          <CheckCircle2 size={14} className="text-blue-500" />
+                        </div>
+                        <span className="text-[10px] text-gray-400 font-bold bg-[#f0ede9] px-2 py-1 rounded">
+                          {msg.time}
+                        </span>
+                      </div>
+                      <p className="text-base leading-relaxed text-[#4a3728] font-medium">{msg.text}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* SIDE UTILITY: NOTES OR STATS */}
+          <section className="xl:col-span-5 space-y-8">
+            {user.role === 'employee' ? (
+              <div className="bg-white rounded-[2.5rem] shadow-sm border border-[#e5e1da] flex flex-col min-h-[550px]">
+                <div className="p-8 bg-[#4a3728] text-white rounded-t-[2.5rem]">
+                  <h3 className="font-black text-xl flex items-center gap-3">
+                    <Notebook size={22} /> Daily Logbook
+                  </h3>
+                  <p className="text-xs text-white/50 mt-2 font-medium">Record achievements for the admin to review.</p>
+                </div>
+
+                <div className="p-8">
+                  <NoteInput onAdd={addDailyNote} />
+                </div>
+
+                <div className="px-8 pb-8 space-y-4 overflow-y-auto max-h-[350px]">
+                  {notes.length === 0 ? (
+                    <div className="text-center py-16 border-2 border-dashed border-[#e5e1da] rounded-3xl opacity-40">
+                      <p className="text-sm italic">Empty logbook.</p>
+                    </div>
+                  ) : (
+                    notes.map(note => (
+                      <div key={note.id} className="p-5 bg-[#fdfaf6] border border-[#e5e1da] rounded-2xl relative group hover:border-[#8d775f] transition-all">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-[10px] font-black text-[#8d775f] uppercase bg-white px-2 py-1 rounded border border-[#e5e1da]">{note.date}</span>
+                          <button 
+                            onClick={() => deleteNote(note.id)}
+                            className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-600 transition-all p-1"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                        <p className="text-sm leading-relaxed font-medium">{note.content}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-8">
+                <div className="bg-[#4a3728] rounded-[2.5rem] p-10 text-white shadow-2xl relative overflow-hidden">
+                  <div className="relative z-10">
+                    <h3 className="text-2xl font-black mb-8 tracking-tight">System Metrics</h3>
+                    <div className="space-y-6">
+                      <StatLine label="Network Load" value="14%" color="bg-green-400" />
+                      <StatLine label="Active Sessions" value="242" color="bg-blue-400" />
+                      <StatLine label="Broadcast Reach" value="99.8%" color="bg-[#c5a880]" />
+                    </div>
+                  </div>
+                  <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl"></div>
+                </div>
+
+                <div className="bg-white rounded-[2.5rem] p-8 border border-[#e5e1da]">
+                  <h4 className="text-xs font-black uppercase text-[#8d775f] mb-6 tracking-[0.2em]">Operational Shortcuts</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Shortcut label="Policy Hub" />
+                    <Shortcut label="Fast Ticket" />
+                    <Shortcut label="User Export" />
+                    <Shortcut label="Analytics" />
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+// --- SUB-COMPONENTS ---
+
+function LoginScreen({ onLogin }) {
+  const [user, setUser] = useState('');
+  const [pass, setPass] = useState('');
+
+  return (
+    <div className="min-h-screen bg-[#fdfaf6] flex items-center justify-center p-6 relative overflow-hidden">
+      {/* Abstract Background Accents */}
+      <div className="absolute top-[-10%] left-[-10%] w-96 h-96 bg-[#4a3728]/5 rounded-full blur-3xl"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-[#8d775f]/5 rounded-full blur-3xl"></div>
+
+      <div className="w-full max-w-md relative z-10">
+        <div className="text-center mb-12">
+          <h1 className="text-6xl font-black text-[#4a3728] italic tracking-tighter">ULTRA<span className="text-[#8d775f]">FAST</span></h1>
+          <p className="text-gray-400 mt-4 font-bold tracking-[0.3em] text-[10px] uppercase">Enterprise Communication System</p>
+        </div>
+
+        <form 
+          className="bg-white p-12 rounded-[3.5rem] shadow-2xl border border-[#e5e1da] space-y-8"
+          onSubmit={(e) => { e.preventDefault(); onLogin(user, pass); }}
+        >
+          <div className="space-y-2">
+            <label className="text-[10px] font-black uppercase text-[#8d775f] tracking-widest ml-1">Identity</label>
+            <input 
+              required
+              type="text" 
+              className="w-full p-5 rounded-2xl bg-[#fdfaf6] border border-[#e5e1da] focus:border-[#4a3728] focus:ring-4 focus:ring-[#4a3728]/5 outline-none transition-all font-bold placeholder:text-gray-300"
+              placeholder="Username"
+              value={user}
+              onChange={e => setUser(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-[10px] font-black uppercase text-[#8d775f] tracking-widest ml-1">Access Key</label>
+            <input 
+              required
+              type="password" 
+              className="w-full p-5 rounded-2xl bg-[#fdfaf6] border border-[#e5e1da] focus:border-[#4a3728] focus:ring-4 focus:ring-[#4a3728]/5 outline-none transition-all font-bold placeholder:text-gray-300"
+              placeholder="••••••••"
+              value={pass}
+              onChange={e => setPass(e.target.value)}
+            />
+          </div>
+          <button className="w-full bg-[#4a3728] text-white font-black py-6 rounded-2xl hover:bg-[#2c1e14] transition-all transform hover:scale-[1.02] shadow-2xl shadow-brown-900/20 active:scale-95">
+            INITIALIZE ACCESS
+          </button>
+        </form>
+
+        <div className="mt-10 text-center bg-[#8d775f]/5 p-6 rounded-3xl border border-[#8d775f]/10 backdrop-blur-sm">
+          <p className="text-[10px] font-black text-[#8d775f] uppercase tracking-widest mb-2">Internal Testing Only</p>
+          <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[10px] text-[#4a3728]/60 font-medium">
+             <span>Admin: 1234admin</span>
+             <span className="opacity-30">|</span>
+             <span>Employee: emp1234</span>
+             <span className="opacity-30">|</span>
+             <span>Customer: Cs1234</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SidebarItem({ icon, label, active = false }) {
+  return (
+    <div className={`flex items-center gap-4 p-4 rounded-2xl cursor-pointer transition-all duration-300 group ${active ? 'bg-white text-[#4a3728] shadow-xl translate-x-2' : 'hover:bg-white/10 text-white/60 hover:text-white'}`}>
+      <span className={`${active ? 'text-[#8d775f]' : 'text-white/40 group-hover:text-white/80'} transition-colors`}>{icon}</span>
+      <span className="text-sm font-bold tracking-tight">{label}</span>
+      {active && <div className="ml-auto w-1.5 h-6 bg-[#8d775f] rounded-full"></div>}
+    </div>
+  );
+}
+
+function BroadcastInput({ onSend }) {
+  const [val, setVal] = useState('');
+  return (
+    <div className="flex gap-3">
+      <input 
+        className="flex-1 bg-white border border-[#e5e1da] rounded-2xl px-6 py-4 text-sm font-medium focus:ring-4 focus:ring-[#4a3728]/5 outline-none transition-all border-dashed hover:border-solid"
+        placeholder="Type priority message..."
+        value={val}
+        onChange={e => setVal(e.target.value)}
+        onKeyPress={e => { if(e.key === 'Enter' && val) { onSend(val); setVal(''); }}}
+      />
+      <button 
+        onClick={() => { if(val) { onSend(val); setVal(''); }}}
+        className="bg-[#4a3728] text-white px-6 rounded-2xl hover:bg-[#2c1e14] shadow-xl transition-all active:scale-90"
+      >
+        <Send size={18} />
+      </button>
+    </div>
+  );
+}
+
+function NoteInput({ onAdd }) {
+  const [val, setVal] = useState('');
+  return (
+    <div className="space-y-4">
+      <textarea 
+        className="w-full bg-[#fdfaf6] border border-[#e5e1da] rounded-3xl p-6 text-sm font-medium focus:ring-4 focus:ring-[#8d775f]/5 outline-none min-h-[120px] resize-none"
+        placeholder="Detail your milestones today..."
+        value={val}
+        onChange={e => setVal(e.target.value)}
+      />
+      <button 
+        onClick={() => { if(val) { onAdd(val); setVal(''); }}}
+        className="w-full bg-[#8d775f] text-white py-4 rounded-2xl font-black text-xs uppercase tracking-widest flex items-center justify-center gap-3 hover:bg-[#4a3728] transition-all shadow-lg active:scale-95"
+      >
+        <Plus size={16} /> Update Logbook
+      </button>
+    </div>
+  );
+}
+
+function StatLine({ label, value, color }) {
+  return (
+    <div className="space-y-2">
+      <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest opacity-80">
+        <span>{label}</span>
+        <span>{value}</span>
+      </div>
+      <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+        <div className={`h-full ${color} rounded-full`} style={{ width: value }}></div>
+      </div>
+    </div>
+  );
+}
+
+function Shortcut({ label }) {
+  return (
+    <button className="p-4 text-[10px] font-black uppercase tracking-[0.1em] text-[#4a3728] border border-[#e5e1da] rounded-2xl hover:bg-[#fdfaf6] hover:border-[#8d775f] transition-all flex justify-between items-center group">
+      {label}
+      <ChevronRight size={12} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
+    </button>
+  );
+}
